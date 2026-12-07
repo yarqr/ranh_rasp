@@ -48,33 +48,28 @@
     return false;
   }
   async function loadSchedule(){
-    const id=String(config.telegramId||"").trim();
-    if(!id){setStatus("Не указан Telegram ID.","error");return;}
     const today=startOfDay(new Date());
     const monday=mondayOf(today);
-    const end=addDays(monday,13); // воскресенье следующей недели
+    const end=addDays(monday,13);
     monthLabel.textContent=months[today.getMonth()].toUpperCase();
     dateRange.textContent=`${formatDate(today)} — ${formatDate(end)}`;
-    const url=new URL(config.apiUrl||"https://jingsaw.ru/schedule_api");
-    url.searchParams.set("tg_id",id);
-    url.searchParams.set("date_start",dateKey(today));
-    url.searchParams.set("date_end",dateKey(end));
     refreshBtn.disabled=true;
     setStatus("Загружаем расписание");
     try{
-      const response=await fetch(url.toString(),{cache:"no-store"});
-      if(!response.ok)throw new Error(`Сервер ответил кодом ${response.status}`);
+      // Данные загружает GitHub Actions на серверной стороне; браузеру не нужен прямой доступ к API.
+      const response=await fetch(`./schedule.json?v=${Date.now()}`,{cache:"no-store"});
+      if(!response.ok)throw new Error(`Не удалось получить опубликованное расписание (${response.status})`);
       const result=await response.json();
-      if(result.status!=="ok")throw new Error("API не подтвердило успешную загрузку");
-      const schedule=result.schedule||{};
+      if(result.status!=="ok"||!result.schedule)throw new Error("В опубликованном файле нет актуального расписания");
+      const schedule=result.schedule;
       render(schedule,today,end);
-      try{localStorage.setItem(CACHE_KEY,JSON.stringify({schedule,savedAt:new Date().toISOString()}));}catch(e){console.warn("Cache write failed",e);}
-      setStatus("Расписание обновлено","success");
-      updatedEl.textContent=`Обновлено в ${new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}`;
+      try{localStorage.setItem(CACHE_KEY,JSON.stringify({schedule,savedAt:result.updated_at||new Date().toISOString()}));}catch(e){console.warn("Cache write failed",e);}
+      setStatus("Расписание загружено","success");
+      updatedEl.textContent=result.updated_at?`Данные обновлены: ${new Date(result.updated_at).toLocaleString("ru-RU")}`:"Расписание загружено";
     }catch(error){
-      console.error("Schedule API:",error);
+      console.error("Schedule:",error);
       const hadCache=showCached(today,end);
-      setStatus(hadCache?"Нет соединения — показано последнее сохранённое расписание.":"Не удалось загрузить расписание. Возможно, API блокирует запросы с сайта (CORS).","error");
+      setStatus(hadCache?"Нет соединения — показано последнее сохранённое расписание.":"Расписание ещё не опубликовано. Попробуй обновить страницу позже.","error");
     }finally{refreshBtn.disabled=false;}
   }
   refreshBtn.addEventListener("click",loadSchedule);
