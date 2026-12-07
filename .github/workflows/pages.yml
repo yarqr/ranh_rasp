@@ -1,10 +1,12 @@
-name: Deploy PWA to GitHub Pages
+name: Update schedule and deploy PWA
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "0 0 * * *"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -19,6 +21,32 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Fetch current schedule (server-side)
+        env:
+          TZ: Europe/Bucharest
+        run: |
+          START=$(date +%F)
+          DOW=$(date +%u)
+          DAYS=$((14-DOW))
+          END=$(date -d "$START + $DAYS days" +%F)
+          TG_ID=$(sed -n 's/.*telegramId: "\([^"]*\)".*/\1/p' config.js)
+          test -n "$TG_ID"
+          curl --fail --silent --show-error --get "https://jingsaw.ru/schedule_api" \
+            --data-urlencode "tg_id=$TG_ID" \
+            --data-urlencode "date_start=$START" \
+            --data-urlencode "date_end=$END" \
+            -o schedule.json
+          python -c "import json; d=json.load(open('schedule.json')); assert d.get('status') == 'ok' and isinstance(d.get('schedule'), dict), 'Unexpected API response'"
+          python -c "import json,datetime; p='schedule.json'; d=json.load(open(p)); d['updated_at']=datetime.datetime.now(datetime.timezone.utc).isoformat(); json.dump(d,open(p,'w'),ensure_ascii=False,separators=(',',':'))"
+      - name: Commit refreshed schedule
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add schedule.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh published schedule"
+            git push
+          fi
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
