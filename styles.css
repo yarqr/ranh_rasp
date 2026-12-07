@@ -10,3 +10,12 @@ button{font:inherit}.app{width:min(100% - 36px,680px);margin:0 auto;padding:max(
 .lesson-list{display:grid;gap:8px}.lesson{display:grid;grid-template-columns:74px minmax(0,1fr);gap:11px;background:var(--inner);border-radius:13px;padding:11px}.lesson-time{color:var(--pink-light);font-size:11px;font-weight:700;white-space:nowrap;padding-top:2px;font-variant-numeric:tabular-nums}.lesson-subject{font-size:12px;line-height:1.45;font-weight:600;overflow-wrap:anywhere}.lesson-meta{color:var(--muted);font-size:10px;line-height:1.5;margin-top:5px}.lesson-type{color:var(--pink-muted)}.empty{display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;color:var(--muted);font-size:12px}.empty .heart{color:var(--pink);font-size:15px}
 .footer{display:flex;justify-content:center;align-items:center;gap:8px;color:#817783;font-size:10px;margin:32px 0 4px}.footer-heart{color:var(--pink-muted)}
 @media(min-width:600px){.app{padding-top:42px}.intro{margin-top:52px}.day-card{padding:17px}.lesson{grid-template-columns:82px minmax(0,1fr);padding:13px}.lesson-subject{font-size:13px}}
+/* Mobile: время отдельной строкой, чтобы оно не наезжало на название занятия. */
+@media(max-width:599px){
+  .lesson{grid-template-columns:minmax(0,1fr);gap:5px}
+  .lesson-time{white-space:normal;font-size:12px;padding-top:0;line-height:1.35}
+  .lesson-subject{min-width:0;font-size:13px;line-height:1.4}
+}
+@media(min-width:600px){
+  .lesson{grid-template-columns:100px minmax(0,1fr)}
+}
