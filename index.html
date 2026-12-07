@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111015">
+  <meta name="description" content="Расписание занятий">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./heart.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./heart.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <title>&lt;3 — расписание</title>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div><div class="brand"><span class="brand-heart">♥</span><span>&lt;3</span></div><p class="subtitle">Твоё расписание</p></div>
+      <button class="refresh" id="refresh" type="button" aria-label="Обновить расписание" title="Обновить">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg>
+      </button>
+    </header>
+    <section class="intro">
+      <p class="eyebrow" id="month-label">РАСПИСАНИЕ</p>
+      <h1>Твои занятия<span class="pink">.</span></h1>
+      <p class="date-range" id="date-range">Загружаем расписание…</p>
+    </section>
+    <div id="status" class="status" role="status" aria-live="polite"><span class="spinner"></span> Загружаем расписание</div>
+    <div id="weeks" class="weeks"></div>
+    <footer class="footer"><span class="footer-heart">♥</span><span id="updated">Обновление при открытии приложения</span></footer>
+  </main>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
