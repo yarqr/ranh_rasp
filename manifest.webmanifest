@@ -9,7 +9,7 @@
   "background_color": "#111015",
   "theme_color": "#111015",
   "icons": [
-    {"src":"./heart.svg?v=4","sizes":"any","type":"image/svg+xml","purpose":"any maskable"},
-    {"src":"./heart.png?v=4","sizes":"180x180","type":"image/png","purpose":"any"}
+    {"src":"./heart.svg?v=5","sizes":"any","type":"image/svg+xml","purpose":"any maskable"},
+    {"src":"./heart.png?v=5","sizes":"180x180","type":"image/png","purpose":"any"}
   ]
 }
