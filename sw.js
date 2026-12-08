@@ -1,5 +1,5 @@
-const CACHE="heart-schedule-shell-v6";
-const ASSETS=["./","./index.html","./styles.css?v=6","./app.js","./config.js","./manifest.webmanifest","./heart.svg?v=5","./heart.png?v=5"];
+const CACHE="heart-schedule-shell-v7";
+const ASSETS=["./","./index.html","./styles.css?v=7","./app.js","./config.js","./manifest.webmanifest","./heart.svg?v=5","./heart.png?v=5"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});
 self.addEventListener("fetch",e=>{
