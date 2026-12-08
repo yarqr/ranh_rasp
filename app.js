@@ -63,7 +63,7 @@
       const schedule=result.schedule;
       render(schedule,today,end);
       try{localStorage.setItem(CACHE_KEY,JSON.stringify({schedule,savedAt:result.updated_at||new Date().toISOString()}));}catch(e){console.warn("Cache write failed",e);}
-      setStatus("Готово","success");
+      setStatus("Загружено","success");
       updatedEl.textContent=result.updated_at?`Данные обновлены: ${new Date(result.updated_at).toLocaleString("ru-RU")}`:"Расписание загружено";
     }catch(error){
       console.error("Schedule:",error);

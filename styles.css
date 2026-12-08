@@ -19,3 +19,6 @@ button{font:inherit}.app{width:min(100% - 36px,680px);margin:0 auto;padding:max(
 @media(min-width:600px){
   .lesson{grid-template-columns:100px minmax(0,1fr)}
 }
+
+/* В standalone PWA на iOS верхняя системная зона Liquid Glass перекрывает контент. Опускаем весь интерфейс ниже неё. */
+@media(max-width:599px){.app{padding-top:calc(max(28px,env(safe-area-inset-top)) + 48px)}}
