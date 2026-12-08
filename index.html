@@ -11,13 +11,13 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./heart.svg?v=5" type="image/svg+xml">
   <link rel="apple-touch-icon" sizes="180x180" href="./heart.png?v=5">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=6">
   <title>&lt;3</title>
 </head>
 <body>
   <main class="app">
     <header class="topbar">
-      <div><div class="brand"><span class="brand-heart">♥</span><span>&lt;3</span></div><p class="subtitle">Твоё расписание</p></div>
+      <div class="brand-wrap"><div class="brand"><span class="brand-heart">♥</span><span>&lt;3</span></div><div class="subtitle-row"><p class="subtitle">Твоё расписание</p><span class="status-dot" id="status-dot"></span><span id="status" class="status-inline" role="status" aria-live="polite">Загрузка…</span></div></div>
       <button class="refresh" id="refresh" type="button" aria-label="Обновить расписание" title="Обновить">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg>
       </button>
@@ -27,7 +27,6 @@
       <h1>Твои занятия<span class="pink">.</span></h1>
       <p class="date-range" id="date-range">Загружаем расписание…</p>
     </section>
-    <div id="status" class="status" role="status" aria-live="polite"><span class="spinner"></span> Загружаем расписание</div>
     <div id="weeks" class="weeks"></div>
     <footer class="footer"><span class="footer-heart">♥</span><span id="updated">Обновление при открытии приложения</span></footer>
   </main>

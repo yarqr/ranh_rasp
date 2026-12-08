@@ -1,10 +1,10 @@
 (() => {
   const config = window.APP_CONFIG || {};
   const statusEl = document.getElementById("status");
+  const statusDot = document.getElementById("status-dot");
   const weeksEl = document.getElementById("weeks");
   const refreshBtn = document.getElementById("refresh");
   const updatedEl = document.getElementById("updated");
-  const monthLabel = document.getElementById("month-label");
   const dateRange = document.getElementById("date-range");
   const CACHE_KEY = "heart-schedule-cache-v1";
   const months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
@@ -16,7 +16,7 @@
   const mondayOf = d => addDays(startOfDay(d),-((d.getDay()+6)%7));
   const formatDate = d => `${d.getDate()} ${months[d.getMonth()]}`;
   const escapeHtml = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  function setStatus(message,type=""){statusEl.className=`status ${type}`;statusEl.textContent=message;}
+  function setStatus(message,type=""){statusEl.className="status-inline";statusEl.textContent=message;statusDot.className=`status-dot ${type}`;}
   function renderLesson(l){
     const time=`${escapeHtml(l.nf||"—")} — ${escapeHtml(l.kf||"—")}`;
     const details=[l.number?`Ауд. ${escapeHtml(l.number)}`:"",l.teacher?escapeHtml(l.teacher):""].filter(Boolean).join(" · ");
@@ -51,10 +51,9 @@
     const today=startOfDay(new Date());
     const monday=mondayOf(today);
     const end=addDays(monday,13);
-    monthLabel.textContent=months[today.getMonth()].toUpperCase();
     dateRange.textContent=`${formatDate(today)} — ${formatDate(end)}`;
     refreshBtn.disabled=true;
-    setStatus("Загружаем расписание");
+    setStatus("Загрузка…");
     try{
       // Данные загружает GitHub Actions на серверной стороне; браузеру не нужен прямой доступ к API.
       const response=await fetch(`./schedule.json?v=${Date.now()}`,{cache:"no-store"});
@@ -64,12 +63,12 @@
       const schedule=result.schedule;
       render(schedule,today,end);
       try{localStorage.setItem(CACHE_KEY,JSON.stringify({schedule,savedAt:result.updated_at||new Date().toISOString()}));}catch(e){console.warn("Cache write failed",e);}
-      setStatus("Расписание загружено","success");
+      setStatus("Готово","success");
       updatedEl.textContent=result.updated_at?`Данные обновлены: ${new Date(result.updated_at).toLocaleString("ru-RU")}`:"Расписание загружено";
     }catch(error){
       console.error("Schedule:",error);
       const hadCache=showCached(today,end);
-      setStatus(hadCache?"Нет соединения — показано последнее сохранённое расписание.":"Расписание ещё не опубликовано. Попробуй обновить страницу позже.","error");
+      setStatus(hadCache?"Офлайн · сохранено":"Нет данных","error");
     }finally{refreshBtn.disabled=false;}
   }
   refreshBtn.addEventListener("click",loadSchedule);
