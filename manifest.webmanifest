@@ -1,5 +1,5 @@
 {
-  "name": "<3 — расписание",
+  "name": "<3",
   "short_name": "<3",
   "description": "Твоё расписание занятий",
   "lang": "ru",
@@ -8,5 +8,8 @@
   "display": "standalone",
   "background_color": "#111015",
   "theme_color": "#111015",
-  "icons": [{"src":"./heart.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "icons": [
+    {"src":"./heart.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"},
+    {"src":"./heart.png","sizes":"180x180","type":"image/png","purpose":"any"}
+  ]
 }
