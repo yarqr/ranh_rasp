@@ -61,10 +61,17 @@
       const result=await response.json();
       if(result.status!=="ok"||!result.schedule)throw new Error("В опубликованном файле нет актуального расписания");
       const schedule=result.schedule;
+      const updatedAt=Date.parse(result.updated_at||"");
+      const isStale=!Number.isFinite(updatedAt)||Date.now()-updatedAt>26*3600e3;
       render(schedule,today,end);
-      try{localStorage.setItem(CACHE_KEY,JSON.stringify({schedule,savedAt:result.updated_at||new Date().toISOString()}));}catch(e){console.warn("Cache write failed",e);}
+      if(isStale){
+        setStatus("Данные устарели","error");
+        updatedEl.textContent=Number.isFinite(updatedAt)?`Последнее обновление: ${new Date(updatedAt).toLocaleString("ru-RU")}`:"Не удалось определить время обновления данных";
+        return;
+      }
+      try{localStorage.setItem(CACHE_KEY,JSON.stringify({schedule,savedAt:result.updated_at}));}catch(e){console.warn("Cache write failed",e);}
       setStatus("Загружено","success");
-      updatedEl.textContent=result.updated_at?`Данные обновлены: ${new Date(result.updated_at).toLocaleString("ru-RU")}`:"Расписание загружено";
+      updatedEl.textContent=`Данные обновлены: ${new Date(updatedAt).toLocaleString("ru-RU")}`;
     }catch(error){
       console.error("Schedule:",error);
       const hadCache=showCached(today,end);
