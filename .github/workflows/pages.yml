@@ -24,12 +24,10 @@ jobs:
       - name: Fetch current schedule (server-side)
         env:
           TZ: Europe/Bucharest
+          TG_ID: ${{ secrets.TG_ID }}
         run: |
           START=$(date +%F)
-          DOW=$(date +%u)
-          DAYS=$((14-DOW))
-          END=$(date -d "$START + $DAYS days" +%F)
-          TG_ID=$(sed -n 's/.*telegramId: "\([^"]*\)".*/\1/p' config.js)
+          END=$(date -d "$START + 14 days" +%F)
           test -n "$TG_ID"
           curl --fail --silent --show-error --get "https://jingsaw.ru/schedule_api" \
             --data-urlencode "tg_id=$TG_ID" \
