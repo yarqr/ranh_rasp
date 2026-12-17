@@ -8,11 +8,7 @@
   const CACHE_KEY = "heart-schedule-cache-v1";
   const months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
   const weekdays = ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
-  const pad = n => String(n).padStart(2,"0");
-  const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-  const startOfDay = d => new Date(d.getFullYear(),d.getMonth(),d.getDate());
-  const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
-  const mondayOf = d => addDays(startOfDay(d),-((d.getDay()+6)%7));
+  const {dateKey,startOfDay,visibleWeeks,windowEnd,isNoData,isStale} = window.ScheduleDates;
   const formatDate = d => `${d.getDate()} ${months[d.getMonth()]}`;
   const escapeHtml = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function setStatus(message,type=""){statusEl.textContent=message;statusDot.className=`status-dot ${type}`;}
@@ -26,24 +22,21 @@
     const lessons=Array.isArray(data?.lessons)?[...data.lessons]:[];
     lessons.sort((a,b)=>String(a.nf||"").localeCompare(String(b.nf||""),undefined,{numeric:true}));
     const isToday=dateKey(date)===dateKey(new Date());
-    const noData=!data&&rangeEnd&&dateKey(date)>rangeEnd;
+    const noData=isNoData(date,data,rangeEnd);
     const body=lessons.length?`<div class="lesson-list">${lessons.map(renderLesson).join("")}</div>`:noData?`<div class="empty"><span>Нет данных</span></div>`:`<div class="empty"><span class="heart">♥</span><span>Можно будет отдохнуть ♡</span></div>`;
     return `<article class="day-card"><div class="day-head"><div><span class="day-name">${escapeHtml(data?.day_of_week_rus||weekdays[date.getDay()])}</span><span class="day-date">${formatDate(date)}</span></div>${isToday?'<span class="today-tag">СЕГОДНЯ</span>':""}</div>${body}</article>`;
   }
-  function renderWeek(title,from,to,schedule,today,rangeEnd){
-    const first=from<today?today:from,days=[];
-    for(let d=new Date(first);d<=to;d=addDays(d,1)) days.push(renderDay(d,schedule[dateKey(d)],rangeEnd));
+  function renderWeek(title,days,schedule,rangeEnd){
     if(!days.length)return "";
-    return `<section class="week"><div class="week-heading"><h2>${title}</h2><span>${formatDate(first)} — ${formatDate(to)}</span></div><div class="day-list">${days.join("")}</div></section>`;
+    return `<section class="week"><div class="week-heading"><h2>${title}</h2><span>${formatDate(days[0])} — ${formatDate(days[days.length-1])}</span></div><div class="day-list">${days.map(d=>renderDay(d,schedule[dateKey(d)],rangeEnd)).join("")}</div></section>`;
   }
-  function render(schedule,today,end,rangeEnd){
-    const monday=mondayOf(today),sunday=addDays(monday,6),nextMonday=addDays(monday,7);
-    weeksEl.innerHTML=renderWeek("Текущая неделя",monday,sunday,schedule,today,rangeEnd)+renderWeek("Следующая неделя",nextMonday,end,schedule,today,rangeEnd);
+  function render(schedule,today,rangeEnd){
+    weeksEl.innerHTML=visibleWeeks(today).map(([title,days])=>renderWeek(title,days,schedule,rangeEnd)).join("");
   }
-  function showCached(today,end){
+  function showCached(today){
     try{
       const cached=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");
-      if(cached?.schedule){render(cached.schedule,today,end,cached.rangeEnd);updatedEl.textContent=cached.savedAt?`Последнее сохранение: ${new Date(cached.savedAt).toLocaleString("ru-RU")}`:"Показано сохранённое расписание";return true;}
+      if(cached?.schedule){render(cached.schedule,today,cached.rangeEnd);updatedEl.textContent=cached.savedAt?`Последнее сохранение: ${new Date(cached.savedAt).toLocaleString("ru-RU")}`:"Показано сохранённое расписание";return true;}
     }catch(e){console.warn("Cache read failed",e);}
     return false;
   }
@@ -51,8 +44,7 @@
   async function loadSchedule(){
     const today=startOfDay(new Date());
     loadedDay=dateKey(today);loadedAt=Date.now();
-    const monday=mondayOf(today);
-    const end=addDays(monday,13);
+    const end=windowEnd(today);
     dateRange.textContent=`${formatDate(today)} — ${formatDate(end)}`;
     refreshBtn.disabled=true;
     setStatus("Загрузка…");
@@ -64,9 +56,9 @@
       if(result.status!=="ok"||!result.schedule)throw new Error("В опубликованном файле нет актуального расписания");
       const schedule=result.schedule;
       const updatedAt=Date.parse(result.updated_at||"");
-      const isStale=!Number.isFinite(updatedAt)||Date.now()-updatedAt>36*3600e3;
-      render(schedule,today,end,result.range_end);
-      if(isStale){
+      const stale=isStale(updatedAt,Date.now());
+      render(schedule,today,result.range_end);
+      if(stale){
         setStatus("Данные устарели","error");
         updatedEl.textContent=Number.isFinite(updatedAt)?`Последнее обновление: ${new Date(updatedAt).toLocaleString("ru-RU")}`:"Не удалось определить время обновления данных";
         return;
@@ -76,7 +68,7 @@
       updatedEl.textContent=`Данные обновлены: ${new Date(updatedAt).toLocaleString("ru-RU")}`;
     }catch(error){
       console.error("Schedule:",error);
-      const hadCache=showCached(today,end);
+      const hadCache=showCached(today);
       setStatus(hadCache?"Сохранённая копия":"Нет данных","error");
     }finally{refreshBtn.disabled=false;}
   }
