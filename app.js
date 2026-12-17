@@ -75,7 +75,7 @@
     }catch(error){
       console.error("Schedule:",error);
       const hadCache=showCached(today,end);
-      setStatus(hadCache?"Офлайн · сохранено":"Нет данных","error");
+      setStatus(hadCache?"Сохранённая копия":"Нет данных","error");
     }finally{refreshBtn.disabled=false;}
   }
   refreshBtn.addEventListener("click",loadSchedule);
