@@ -8,6 +8,7 @@
   const CACHE_KEY = "heart-schedule-cache-v1";
   const months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
   const weekdays = ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+  if(!window.ScheduleDates){statusEl.textContent="Приложение обновилось, откройте его ещё раз";return;}
   const {dateKey,startOfDay,visibleWeeks,windowEnd,isNoData,isStale} = window.ScheduleDates;
   const formatDate = d => `${d.getDate()} ${months[d.getMonth()]}`;
   const escapeHtml = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
