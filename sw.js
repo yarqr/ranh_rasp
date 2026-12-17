@@ -12,7 +12,6 @@ self.addEventListener("fetch",e=>{
     if(r.status===200){const copy=r.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(e.request,copy)));}
     return r;
   });
-  net.catch(()=>{});
   const timeout=new Promise((_,reject)=>setTimeout(reject,NET_TIMEOUT));
   // сеть не ответила за 4 секунды или упала: берём копию из кэша; если её нет, ждём сеть
   e.respondWith(Promise.race([net,timeout]).catch(()=>caches.match(e.request,{ignoreSearch:true})).then(r=>r||net).catch(()=>Response.error()));
