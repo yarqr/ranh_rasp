@@ -32,13 +32,15 @@ jobs:
           tar --exclude=./.git --exclude=./.gitignore --exclude=./.github --exclude=./_site --exclude=./README.md -cf - . | tar -xf - -C _site
           START=$(date +%F)
           END=$(date -d "$START + 14 days" +%F)
+          # неизвестно, входит ли date_end в ответ API, поэтому последний день окна считаем «без данных»
+          RANGE_END=$(date -d "$END - 1 day" +%F)
           fetch_schedule() {
             curl --fail --silent --show-error --max-time 60 --get "https://jingsaw.ru/schedule_api" \
               --data-urlencode "tg_id=$TG_ID" \
               --data-urlencode "date_start=$START" \
               --data-urlencode "date_end=$END" \
               -o schedule.raw.json &&
-            python3 - "$END" <<'PY'
+            python3 - "$RANGE_END" <<'PY'
           import datetime, json, sys
           d = json.load(open("schedule.raw.json"))
           if d.get("status") != "ok" or not isinstance(d.get("schedule"), dict) or not d["schedule"]:
