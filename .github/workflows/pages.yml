@@ -22,10 +22,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
       - name: Build site and fetch schedule (server-side)
         env:
           TZ: Europe/Bucharest
           TG_ID: ${{ secrets.TG_ID }}
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           test -n "$TG_ID"
           mkdir _site
@@ -43,18 +47,24 @@ jobs:
             python3 - "$RANGE_END" <<'PY'
           import datetime, json, sys
           d = json.load(open("schedule.raw.json"))
-          if d.get("status") != "ok" or not isinstance(d.get("schedule"), dict) or not d["schedule"]:
-              sys.exit("Unexpected or empty API response")
+          if d.get("status") != "ok" or not isinstance(d.get("schedule"), dict):
+              sys.exit("Unexpected API response")
           d["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
           d["range_end"] = sys.argv[1]
           json.dump(d, open("_site/schedule.json", "w"), ensure_ascii=False, separators=(",", ":"))
           PY
           }
           if ! fetch_schedule; then
-            echo "::warning::Schedule was not updated; the site is published without schedule.json"
+            echo "::warning::Schedule was not updated from the API"
+            # оставляем прошлую опубликованную версию: updated_at в ней старый, приложение покажет «Данные устарели»
+            if curl --fail --silent --show-error --max-time 30 "$BASE_URL/schedule.json" -o schedule.prev.json \
+              && python3 -c "import json; d = json.load(open('schedule.prev.json')); assert d['status'] == 'ok' and isinstance(d['schedule'], dict)" 2>/dev/null; then
+              cp schedule.prev.json _site/schedule.json
+              echo "Kept the previously published schedule.json"
+            else
+              echo "::warning::No previous schedule.json available; the site is published without it"
+            fi
           fi
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -62,3 +72,15 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+  keepalive:
+    # GitHub отключает запуски по расписанию после 60 дней без активности в репозитории;
+    # повторное «включение» workflow сбрасывает этот таймер
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - name: Re-enable workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/enable"
