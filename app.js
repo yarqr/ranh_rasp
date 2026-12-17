@@ -56,7 +56,7 @@
     setStatus("Загрузка…");
     try{
       // Данные загружает GitHub Actions на серверной стороне; браузеру не нужен прямой доступ к API.
-      const response=await fetch("./schedule.json",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+      const response=await fetch("./schedule.json",{cache:"no-store",signal:AbortSignal.timeout?.(8000)});
       if(!response.ok)throw new Error(`Не удалось получить опубликованное расписание (${response.status})`);
       const result=await response.json();
       if(result.status!=="ok"||!result.schedule)throw new Error("В опубликованном файле нет актуального расписания");
