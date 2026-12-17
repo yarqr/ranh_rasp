@@ -1,5 +1,5 @@
-const CACHE="heart-schedule-shell-v9";
-const ASSETS=["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./heart.svg?v=5","./heart.png?v=5"];
+const CACHE="heart-schedule-shell-v10";
+const ASSETS=["./","./index.html","./styles.css","./dates.js","./app.js","./manifest.webmanifest","./heart.svg?v=5","./heart.png?v=5"];
 const PATHS=new Set(ASSETS.map(a=>new URL(a,self.registration.scope).pathname));
 const NET_TIMEOUT=4000;
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});

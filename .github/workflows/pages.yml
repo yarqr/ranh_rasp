@@ -22,6 +22,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Test
+        env:
+          TZ: Europe/Berlin
+        run: node --test test/dates.test.js
       - name: Configure Pages
         id: pages
         uses: actions/configure-pages@v5
@@ -33,7 +37,7 @@ jobs:
         run: |
           test -n "$TG_ID"
           mkdir _site
-          tar --exclude=./.git --exclude=./.gitignore --exclude=./.github --exclude=./_site --exclude=./README.md -cf - . | tar -xf - -C _site
+          tar --exclude=./.git --exclude=./.gitignore --exclude=./.github --exclude=./_site --exclude=./test --exclude=./README.md -cf - . | tar -xf - -C _site
           START=$(date +%F)
           END=$(date -d "$START + 14 days" +%F)
           # неизвестно, входит ли date_end в ответ API, поэтому последний день окна считаем «без данных»
@@ -47,11 +51,16 @@ jobs:
             python3 - "$RANGE_END" <<'PY'
           import datetime, json, sys
           d = json.load(open("schedule.raw.json"))
-          if d.get("status") != "ok" or not isinstance(d.get("schedule"), dict):
-              sys.exit("Unexpected API response")
-          d["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
-          d["range_end"] = sys.argv[1]
-          json.dump(d, open("_site/schedule.json", "w"), ensure_ascii=False, separators=(",", ":"))
+          if d.get("status") != "ok" or not isinstance(d.get("schedule"), dict) or not d["schedule"]:
+              sys.exit("Unexpected or empty API response")
+          # публикуем только нужные приложению поля, остальное из ответа API не попадает на сайт
+          out = {
+              "status": d["status"],
+              "schedule": d["schedule"],
+              "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "range_end": sys.argv[1],
+          }
+          json.dump(out, open("_site/schedule.json", "w"), ensure_ascii=False, separators=(",", ":"))
           PY
           }
           if ! fetch_schedule; then
