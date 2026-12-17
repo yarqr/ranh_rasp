@@ -24,7 +24,7 @@
   }
   function renderDay(date,data,rangeEnd){
     const lessons=Array.isArray(data?.lessons)?[...data.lessons]:[];
-    lessons.sort((a,b)=>String(a.nf||"").localeCompare(String(b.nf||"")));
+    lessons.sort((a,b)=>String(a.nf||"").localeCompare(String(b.nf||""),undefined,{numeric:true}));
     const isToday=dateKey(date)===dateKey(new Date());
     const noData=!data&&rangeEnd&&dateKey(date)>rangeEnd;
     const body=lessons.length?`<div class="lesson-list">${lessons.map(renderLesson).join("")}</div>`:noData?`<div class="empty"><span>Нет данных</span></div>`:`<div class="empty"><span class="heart">♥</span><span>Можно будет отдохнуть ♡</span></div>`;
@@ -47,8 +47,10 @@
     }catch(e){console.warn("Cache read failed",e);}
     return false;
   }
+  let loadedDay="",loadedAt=0;
   async function loadSchedule(){
     const today=startOfDay(new Date());
+    loadedDay=dateKey(today);loadedAt=Date.now();
     const monday=mondayOf(today);
     const end=addDays(monday,13);
     dateRange.textContent=`${formatDate(today)} — ${formatDate(end)}`;
@@ -79,5 +81,7 @@
     }finally{refreshBtn.disabled=false;}
   }
   refreshBtn.addEventListener("click",loadSchedule);
+  // приложение разворачивается из фона, а не перезапускается: обновляем при смене дня или через 10 минут
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!refreshBtn.disabled&&(dateKey(new Date())!==loadedDay||Date.now()-loadedAt>10*60e3))loadSchedule();});
   loadSchedule();
 })();
