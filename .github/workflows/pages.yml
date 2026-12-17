@@ -3,10 +3,11 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 0 * * *"
+    # 04:44 по Москве (UTC+3) каждый день
+    - cron: "44 1 * * *"
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 concurrency:
@@ -21,49 +22,43 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Fetch current schedule (server-side)
+      - name: Build site and fetch schedule (server-side)
         env:
           TZ: Europe/Bucharest
           TG_ID: ${{ secrets.TG_ID }}
         run: |
+          test -n "$TG_ID"
+          mkdir _site
+          tar --exclude=./.git --exclude=./.gitignore --exclude=./.github --exclude=./_site --exclude=./README.md -cf - . | tar -xf - -C _site
           START=$(date +%F)
           END=$(date -d "$START + 14 days" +%F)
-          test -n "$TG_ID"
-          curl --fail --silent --show-error --get "https://jingsaw.ru/schedule_api" \
-            --data-urlencode "tg_id=$TG_ID" \
-            --data-urlencode "date_start=$START" \
-            --data-urlencode "date_end=$END" \
-            -o schedule.json
-          python -c "import json; d=json.load(open('schedule.json')); assert d.get('status') == 'ok' and isinstance(d.get('schedule'), dict), 'Unexpected API response'"
-          python -c "import json,datetime; p='schedule.json'; d=json.load(open(p)); d['updated_at']=datetime.datetime.now(datetime.timezone.utc).isoformat(); json.dump(d,open(p,'w'),ensure_ascii=False,separators=(',',':'))"
-      - name: Commit refreshed schedule
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add schedule.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Refresh published schedule"
-            for attempt in 1 2 3 4 5; do
-              git fetch origin main
-              git rebase origin/main
-              if git push origin HEAD:main; then
-                echo "Schedule update pushed successfully."
-                break
-              fi
-              if [ "$attempt" -eq 5 ]; then
-                echo "Push failed after 5 attempts."
-                exit 1
-              fi
-              echo "Remote changed during push; retrying ($attempt/5)..."
-              sleep 2
-            done
+          # неизвестно, входит ли date_end в ответ API, поэтому последний день окна считаем «без данных»
+          RANGE_END=$(date -d "$END - 1 day" +%F)
+          fetch_schedule() {
+            curl --fail --silent --show-error --max-time 60 --get "https://jingsaw.ru/schedule_api" \
+              --data-urlencode "tg_id=$TG_ID" \
+              --data-urlencode "date_start=$START" \
+              --data-urlencode "date_end=$END" \
+              -o schedule.raw.json &&
+            python3 - "$RANGE_END" <<'PY'
+          import datetime, json, sys
+          d = json.load(open("schedule.raw.json"))
+          if d.get("status") != "ok" or not isinstance(d.get("schedule"), dict) or not d["schedule"]:
+              sys.exit("Unexpected or empty API response")
+          d["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+          d["range_end"] = sys.argv[1]
+          json.dump(d, open("_site/schedule.json", "w"), ensure_ascii=False, separators=(",", ":"))
+          PY
+          }
+          if ! fetch_schedule; then
+            echo "::warning::Schedule was not updated; the site is published without schedule.json"
           fi
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
