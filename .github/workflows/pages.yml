@@ -26,7 +26,7 @@ jobs:
         env:
           TZ: Europe/Berlin
         run: |
-          node --test test/dates.test.js
+          node --test test/dates.test.js test/sw.test.js
           python3 test/publish_test.py
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -41,7 +41,7 @@ jobs:
           START=$(date +%F)
           END=$(date -d "$START + 14 days" +%F)
           # при сбое шаг падает, и на сайте остаётся прошлая публикация
-          curl --fail --silent --show-error --max-time 60 --get "https://jingsaw.ru/schedule_api" \
+          curl --fail --silent --show-error --max-time 60 --retry 3 --get "https://jingsaw.ru/schedule_api" \
             --data-urlencode "tg_id=$TG_ID" \
             --data-urlencode "date_start=$START" \
             --data-urlencode "date_end=$END" \

@@ -1,9 +1,9 @@
-const CACHE="heart-schedule-shell-v10";
+const CACHE="heart-schedule-shell-v11";
 const ASSETS=["./","./index.html","./styles.css","./dates.js","./app.js","./manifest.webmanifest","./heart.svg?v=5","./heart.png?v=5"];
 const PATHS=new Set(ASSETS.map(a=>new URL(a,self.registration.scope).pathname));
 const NET_TIMEOUT=4000;
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("heart-schedule-shell-")&&k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});
 self.addEventListener("fetch",e=>{
   const u=new URL(e.request.url);
   // перехватываем только файлы приложения; schedule.json и всё остальное идут напрямую в сеть
@@ -13,7 +13,11 @@ self.addEventListener("fetch",e=>{
     return r;
   });
   const timeout=new Promise((_,reject)=>setTimeout(reject,NET_TIMEOUT));
-  // сеть не ответила за 4 секунды или упала: берём копию из кэша; если её нет, ждём сеть
-  e.respondWith(Promise.race([net,timeout]).catch(()=>caches.match(e.request,{ignoreSearch:true})).then(r=>r||net).catch(()=>Response.error()));
+  // сеть не ответила за 4 секунды, упала или вернула ошибку: берём копию из кэша; если её нет, отдаём ответ сети
+  const cached=()=>caches.match(e.request,{ignoreSearch:true});
+  e.respondWith(Promise.race([net,timeout])
+    .then(r=>r.ok?r:cached().then(c=>c||r))
+    .catch(()=>cached().then(c=>c||net))
+    .catch(()=>Response.error()));
   e.waitUntil(net.catch(()=>{}));
 });
