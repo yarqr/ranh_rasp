@@ -1,0 +1,62 @@
+const test=require("node:test");
+const assert=require("node:assert");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const {dateKey}=require("../dates.js");
+
+const read=f=>fs.readFileSync(`${__dirname}/../${f}`,"utf8");
+const tick=()=>new Promise(r=>setImmediate(r));
+const schedule={[dateKey(new Date())]:{lessons:[{subject:"<img src=x>",nf:"09:00",kf:"10:30"}]}};
+const online=async()=>({ok:true,json:async()=>({status:"ok",schedule,updated_at:new Date().toISOString()})});
+const offline=async()=>{throw new TypeError("offline");};
+
+// запускает dates.js и app.js с поддельными document, fetch и localStorage
+async function start({fetch,localStorage}){
+  const elements={};
+  const element=id=>elements[id]??={innerHTML:"",textContent:"",get childElementCount(){return this.innerHTML?1:0;},addEventListener(n,f){this[n]=f;}};
+  const window={};
+  const context=vm.createContext({
+    window,self:window,localStorage,fetch,AbortSignal:{},
+    console:{warn(){},error(){}},
+    document:{getElementById:element,addEventListener(){}},
+  });
+  vm.runInContext(read("dates.js"),context);
+  vm.runInContext(read("app.js"),context);
+  await tick();
+  return {element,context};
+}
+
+function storage(){
+  const data={};
+  return {getItem:k=>data[k]??null,setItem:(k,v)=>{data[k]=v;}};
+}
+
+test("HTML in the API answer is shown as text",async()=>{
+  const {element}=await start({fetch:online,localStorage:storage()});
+  assert.match(element("weeks").innerHTML,/&lt;img src=x&gt;/);
+  assert.doesNotMatch(element("weeks").innerHTML,/<img/);
+});
+
+test("network error: the saved copy is shown",async()=>{
+  const localStorage=storage();
+  await start({fetch:online,localStorage});
+  const {element}=await start({fetch:offline,localStorage});
+  assert.match(element("weeks").innerHTML,/&lt;img/);
+  assert.strictEqual(element("status").textContent,"Сохранённая копия");
+});
+
+test("network error without a copy: no data",async()=>{
+  const {element}=await start({fetch:offline,localStorage:storage()});
+  assert.strictEqual(element("status").textContent,"Нет данных");
+});
+
+test("failed refresh without storage: the schedule stays, the status says so",async()=>{
+  const blocked=()=>{throw new Error("blocked");};
+  let fetch=online;
+  const {element}=await start({fetch:(...a)=>fetch(...a),localStorage:{getItem:blocked,setItem:blocked}});
+  fetch=offline;
+  element("refresh").click();
+  await tick();
+  assert.match(element("weeks").innerHTML,/&lt;img/);
+  assert.strictEqual(element("status").textContent,"Не удалось обновить");
+});
