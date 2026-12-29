@@ -59,12 +59,12 @@
       const updatedAt=Date.parse(result.updated_at||"");
       const stale=isStale(updatedAt,Date.now());
       render(schedule,today,result.range_end);
+      try{localStorage.setItem(CACHE_KEY,JSON.stringify({schedule,savedAt:result.updated_at,rangeEnd:result.range_end}));}catch(e){console.warn("Cache write failed",e);}
       if(stale){
         setStatus("Данные устарели","error");
         updatedEl.textContent=Number.isFinite(updatedAt)?`Последнее обновление: ${new Date(updatedAt).toLocaleString("ru-RU")}`:"Не удалось определить время обновления данных";
         return;
       }
-      try{localStorage.setItem(CACHE_KEY,JSON.stringify({schedule,savedAt:result.updated_at,rangeEnd:result.range_end}));}catch(e){console.warn("Cache write failed",e);}
       setStatus("Загружено","success");
       updatedEl.textContent=`Данные обновлены: ${new Date(updatedAt).toLocaleString("ru-RU")}`;
     }catch(error){
