@@ -39,7 +39,7 @@ jobs:
           mkdir _site
           tar --exclude=./.git --exclude=./.gitignore --exclude=./.github --exclude=./_site --exclude=./test --exclude=./README.md -cf - . | tar -xf - -C _site
           START=$(date +%F)
-          END=$(date -d "$START + 13 days" +%F)
+          END=$(date -d "$START + 14 days" +%F)
           # при сбое шаг падает, и на сайте остаётся прошлая публикация
           curl --fail --silent --show-error --max-time 60 --get "https://jingsaw.ru/schedule_api" \
             --data-urlencode "tg_id=$TG_ID" \

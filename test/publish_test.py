@@ -6,7 +6,7 @@ SCRIPT = pathlib.Path(__file__).parent.parent / ".github" / "publish.py"
 class PublishTest(unittest.TestCase):
     def test_responses(self):
         lessons = {"2027-01-11": {"lessons": [{"subject": "Математика"}]}}
-        cases = [("ok", lessons, True), ("ok", {}, True), ("error", {}, False)]
+        cases = [("ok", lessons, True), ("ok", {}, True), ("error", {}, False), ("ok", [], False)]
         for status, schedule, published in cases:
             with self.subTest(status=status, schedule=schedule), tempfile.TemporaryDirectory() as tmp:
                 raw, target = pathlib.Path(tmp, "raw.json"), pathlib.Path(tmp, "out.json")
