@@ -69,7 +69,7 @@
     }catch(error){
       console.error("Schedule:",error);
       const hadCache=showCached(today);
-      setStatus(hadCache?"Сохранённая копия":"Нет данных","error");
+      setStatus(hadCache?"Сохранённая копия":weeksEl.childElementCount?"Не удалось обновить":"Нет данных","error");
     }finally{refreshBtn.disabled=false;}
   }
   refreshBtn.addEventListener("click",loadSchedule);
