@@ -6,6 +6,9 @@ with open(raw, encoding="utf-8") as f:
 # пустое расписание при status "ok" означает каникулы
 if d.get("status") != "ok" or not isinstance(d.get("schedule"), dict):
     sys.exit("Unexpected API response")
+# дни без пар API не присылает, поэтому у каждого присланного дня должен быть список lessons
+if not all(isinstance(day, dict) and isinstance(day.get("lessons"), list) for day in d["schedule"].values()):
+    sys.exit("Unexpected day format")
 # публикуем только нужные приложению поля, остальное из ответа API не попадает на сайт
 out = {
     "status": d["status"],

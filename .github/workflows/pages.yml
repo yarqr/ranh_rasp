@@ -3,8 +3,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # 04:44 по Москве (UTC+3) каждый день
-    - cron: "44 1 * * *"
+    # 04:00 и 16:00 по Москве (UTC+3) каждый день
+    - cron: "0 1,13 * * *"
   workflow_dispatch:
 permissions:
   contents: read
