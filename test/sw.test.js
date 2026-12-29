@@ -43,3 +43,9 @@ test("activate deletes only old caches of this app",async()=>{
   await done;
   assert.deepStrictEqual(deleted,["heart-schedule-shell-v1"]);
 });
+
+test("no network: cached copy is served",async()=>{
+  const cached=new Response("copy");
+  const {handlers}=load({fetch:async()=>{throw new TypeError("offline");},cached});
+  assert.strictEqual(await request(handlers),cached);
+});
