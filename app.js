@@ -68,6 +68,7 @@
       updatedEl.textContent=`Данные обновлены: ${new Date(updatedAt).toLocaleString("ru-RU")}`;
     }catch(error){
       console.error("Schedule:",error);
+      loadedAt=0; // при следующем возврате в приложение пробуем снова
       const hadCache=showCached(today);
       setStatus(hadCache?"Сохранённая копия":weeksEl.childElementCount?"Не удалось обновить":"Нет данных","error");
     }finally{refreshBtn.disabled=false;}
