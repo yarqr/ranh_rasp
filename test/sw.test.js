@@ -49,3 +49,19 @@ test("no network: cached copy is served",async()=>{
   const {handlers}=load({fetch:async()=>{throw new TypeError("offline");},cached});
   assert.strictEqual(await request(handlers),cached);
 });
+
+test("install takes files from the server, not the browser cache",async()=>{
+  const added=[];
+  const handlers={};
+  vm.runInNewContext(code,{
+    URL,
+    Request:class{constructor(url,options){this.url=url;this.cache=options?.cache;}},
+    self:{registration:{scope:`${origin}/app/`},location:{origin},skipWaiting(){},addEventListener:(n,f)=>{handlers[n]=f;}},
+    caches:{open:async()=>({addAll:async r=>{added.push(...r);}})},
+  });
+  let done;
+  handlers.install({waitUntil:p=>{done=p;}});
+  await done;
+  assert.ok(added.length>0);
+  assert.ok(added.every(r=>r.cache==="reload"));
+});

@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Test
         env:
           TZ: Europe/Berlin
@@ -30,7 +30,7 @@ jobs:
           node --test test/*.test.js
           python3 test/publish_test.py
       - name: Configure Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Build site and fetch schedule (server-side)
         env:
           TZ: Europe/Bucharest
@@ -43,19 +43,20 @@ jobs:
           START=$(date -d yesterday +%F)
           END=$(date -d "+14 days" +%F)
           # при сбое шаг падает, и на сайте остаётся прошлая публикация
-          curl --fail --silent --show-error --max-time 60 --retry 3 --get "https://jingsaw.ru/schedule_api" \
+          curl --fail-with-body --silent --show-error --max-time 60 --retry 3 --get "https://jingsaw.ru/schedule_api" \
             --data-urlencode "tg_id=$TG_ID" \
             --data-urlencode "date_start=$START" \
             --data-urlencode "date_end=$END" \
-            -o schedule.raw.json
+            -o schedule.raw.json \
+            || { python3 .github/publish.py schedule.raw.json _site/schedule.json "$END"; exit 1; }
           python3 .github/publish.py schedule.raw.json _site/schedule.json "$END"
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
   keepalive:
     # GitHub отключает запуски по расписанию после 60 дней без активности в репозитории;
     # повторное «включение» workflow сбрасывает этот таймер

@@ -1,8 +1,8 @@
-const CACHE="heart-schedule-shell-v13";
+const CACHE="heart-schedule-shell-v14";
 const ASSETS=["./","./index.html","./styles.css","./dates.js","./app.js","./manifest.webmanifest","./heart.svg?v=5","./heart.png?v=5"];
 const PATHS=new Set(ASSETS.map(a=>new URL(a,self.registration.scope).pathname));
 const NET_TIMEOUT=4000;
-self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
+self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(a=>new Request(a,{cache:"reload"})))));self.skipWaiting();});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("heart-schedule-shell-")&&k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});
 self.addEventListener("fetch",e=>{
   const u=new URL(e.request.url);
