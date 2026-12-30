@@ -7,11 +7,10 @@ const code=fs.readFileSync(`${__dirname}/../sw.js`,"utf8");
 const origin="https://example.test";
 
 // запускает sw.js с поддельными fetch и caches
-function load({fetch,cached,keys=[]}){
+function load({fetch,cached,keys=[],setTimeout=()=>{}}){
   const handlers={},deleted=[];
   vm.runInNewContext(code,{
-    URL,Response,fetch,
-    setTimeout:()=>{},
+    URL,Response,fetch,setTimeout,
     self:{registration:{scope:`${origin}/app/`},location:{origin},clients:{claim(){}},addEventListener:(n,f)=>{handlers[n]=f;}},
     caches:{match:async()=>cached,keys:async()=>keys,delete:async k=>{deleted.push(k);}},
   });
@@ -64,4 +63,17 @@ test("install takes files from the server, not the browser cache",async()=>{
   await done;
   assert.ok(added.length>0);
   assert.ok(added.every(r=>r.cache==="reload"));
+});
+
+test("silent network: cached copy is served after the timeout",async()=>{
+  const cached=new Response("copy");
+  const {handlers}=load({fetch:()=>new Promise(()=>{}),cached,setTimeout:f=>queueMicrotask(f)});
+  assert.strictEqual(await request(handlers),cached);
+});
+
+test("schedule.json is not intercepted",()=>{
+  const {handlers}=load({fetch:async()=>new Response("")});
+  let intercepted=false;
+  handlers.fetch({request:{method:"GET",url:`${origin}/app/schedule.json`},respondWith(){intercepted=true;},waitUntil(){}});
+  assert.strictEqual(intercepted,false);
 });
