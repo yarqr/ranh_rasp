@@ -75,3 +75,20 @@ test("after a failed load, returning to the app tries again",async()=>{
   await tick();
   assert.strictEqual(element("status").textContent,"Загружено");
 });
+
+test("days after range_end show no data, also from the saved copy",async()=>{
+  const fetch=async()=>({ok:true,json:async()=>({status:"ok",schedule:{},range_end:"2000-01-01",updated_at:new Date().toISOString()})});
+  const localStorage=storage();
+  for(const f of [fetch,offline]){
+    const {element}=await start({fetch:f,localStorage});
+    assert.match(element("weeks").innerHTML,/Нет данных/);
+    assert.doesNotMatch(element("weeks").innerHTML,/отдохнуть/);
+  }
+});
+
+test("lessons are shown in order of start time",async()=>{
+  const day={lessons:[{subject:"Second",nf:"10:30"},{subject:"First",nf:"9:00"}]};
+  const fetch=async()=>({ok:true,json:async()=>({status:"ok",schedule:{[dateKey(new Date())]:day},updated_at:new Date().toISOString()})});
+  const {element}=await start({fetch,localStorage:storage()});
+  assert.match(element("weeks").innerHTML,/First[\s\S]*Second/);
+});
