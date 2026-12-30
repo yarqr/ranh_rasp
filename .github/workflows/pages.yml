@@ -38,7 +38,7 @@ jobs:
         run: |
           test -n "$TG_ID"
           mkdir _site
-          tar --exclude=./.git --exclude=./.gitignore --exclude=./.github --exclude=./_site --exclude=./test --exclude=./README.md -cf - . | tar -xf - -C _site
+          cp index.html styles.css dates.js app.js sw.js manifest.webmanifest heart.svg heart.png _site/
           # со вчерашнего дня: у зрителя западнее Бухареста «сегодня» может быть ещё вчерашним
           START=$(date -d yesterday +%F)
           END=$(date -d "+14 days" +%F)
