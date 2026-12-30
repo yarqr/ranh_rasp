@@ -47,6 +47,7 @@ jobs:
             --data-urlencode "tg_id=$TG_ID" \
             --data-urlencode "date_start=$START" \
             --data-urlencode "date_end=$END" \
+            --write-out 'HTTP %{http_code}\n' \
             -o schedule.raw.json
           python3 .github/publish.py schedule.raw.json _site/schedule.json "$END"
       - name: Upload artifact
