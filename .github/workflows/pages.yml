@@ -42,13 +42,12 @@ jobs:
           # со вчерашнего дня: у зрителя западнее Бухареста «сегодня» может быть ещё вчерашним
           START=$(date -d yesterday +%F)
           END=$(date -d "+14 days" +%F)
-          # при сбое шаг падает, и на сайте остаётся прошлая публикация
-          curl --fail-with-body --silent --show-error --max-time 60 --retry 3 --get "https://jingsaw.ru/schedule_api" \
+          # без --fail: тело ответа с ошибкой проверяет publish.py и пишет причину в лог; при сбое на сайте остаётся прошлая публикация
+          curl --silent --show-error --max-time 60 --retry 3 --get "https://jingsaw.ru/schedule_api" \
             --data-urlencode "tg_id=$TG_ID" \
             --data-urlencode "date_start=$START" \
             --data-urlencode "date_end=$END" \
-            -o schedule.raw.json \
-            || { python3 .github/publish.py schedule.raw.json _site/schedule.json "$END"; exit 1; }
+            -o schedule.raw.json
           python3 .github/publish.py schedule.raw.json _site/schedule.json "$END"
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
