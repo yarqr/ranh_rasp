@@ -1,4 +1,4 @@
-const CACHE="heart-schedule-shell-v12";
+const CACHE="heart-schedule-shell-v13";
 const ASSETS=["./","./index.html","./styles.css","./dates.js","./app.js","./manifest.webmanifest","./heart.svg?v=5","./heart.png?v=5"];
 const PATHS=new Set(ASSETS.map(a=>new URL(a,self.registration.scope).pathname));
 const NET_TIMEOUT=4000;

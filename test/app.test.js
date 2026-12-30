@@ -14,16 +14,16 @@ const offline=async()=>{throw new TypeError("offline");};
 async function start({fetch,localStorage}){
   const elements={};
   const element=id=>elements[id]??={innerHTML:"",textContent:"",get childElementCount(){return this.innerHTML?1:0;},addEventListener(n,f){this[n]=f;}};
-  const window={};
+  const window={},events={};
   const context=vm.createContext({
     window,self:window,localStorage,fetch,AbortSignal:{},
     console:{warn(){},error(){}},
-    document:{getElementById:element,addEventListener(){}},
+    document:{getElementById:element,addEventListener(n,f){events[n]=f;}},
   });
   vm.runInContext(read("dates.js"),context);
   vm.runInContext(read("app.js"),context);
   await tick();
-  return {element,context};
+  return {element,events};
 }
 
 function storage(){
@@ -59,4 +59,19 @@ test("failed refresh without storage: the schedule stays, the status says so",as
   await tick();
   assert.match(element("weeks").innerHTML,/&lt;img/);
   assert.strictEqual(element("status").textContent,"Не удалось обновить");
+});
+
+test("old published data: the status warns about it",async()=>{
+  const fetch=async()=>({ok:true,json:async()=>({status:"ok",schedule,updated_at:"2020-01-01T00:00:00Z"})});
+  const {element}=await start({fetch,localStorage:storage()});
+  assert.strictEqual(element("status").textContent,"Данные устарели");
+});
+
+test("after a failed load, returning to the app tries again",async()=>{
+  let fetch=offline;
+  const {element,events}=await start({fetch:(...a)=>fetch(...a),localStorage:storage()});
+  fetch=online;
+  events.visibilitychange();
+  await tick();
+  assert.strictEqual(element("status").textContent,"Загружено");
 });
