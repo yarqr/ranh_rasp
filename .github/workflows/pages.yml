@@ -27,7 +27,7 @@ jobs:
         env:
           TZ: Europe/Berlin
         run: |
-          node --test test/dates.test.js test/sw.test.js test/app.test.js
+          node --test test/*.test.js
           python3 test/publish_test.py
       - name: Configure Pages
         uses: actions/configure-pages@v5
